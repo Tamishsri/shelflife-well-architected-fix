@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+build/
+review-artifacts/
+aws-well-architected-review*
+.wa-review*
+*.zip

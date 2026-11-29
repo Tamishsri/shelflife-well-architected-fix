@@ -1,0 +1,14 @@
+{
+  "as_of": "2026-11-29",
+  "lots": [
+    {"id":"rice-soon","item":"rice","zone":"north","portions":80,"expires_on":"2026-11-30"},
+    {"id":"rice-later","item":"rice","zone":"north","portions":100,"expires_on":"2026-12-04"},
+    {"id":"lentils","item":"lentils","zone":"north","portions":50,"expires_on":"2026-12-02"},
+    {"id":"expired","item":"rice","zone":"north","portions":20,"expires_on":"2026-11-28"}
+  ],
+  "requests": [
+    {"id":"kitchen-a","item":"rice","zone":"north","portions":110,"needed_on":"2026-11-30","priority":1},
+    {"id":"kitchen-b","item":"rice","zone":"north","portions":90,"needed_on":"2026-12-01","priority":2},
+    {"id":"kitchen-c","item":"lentils","zone":"north","portions":40,"needed_on":"2026-11-30","priority":1}
+  ]
+}
