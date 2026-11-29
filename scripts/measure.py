@@ -32,6 +32,17 @@ def dataset(size, seed):
     return {"as_of": day.date().isoformat(), "lots": lots, "requests": requests}
 
 
+def alarm_actions():
+    """Regenerate the template locally and count alarms with at least one AlarmActions target."""
+    subprocess.check_call([sys.executable, str(ROOT / "scripts/package.py")], cwd=ROOT, stdout=subprocess.DEVNULL)
+    resources = json.loads((ROOT / "build/template.json").read_text(encoding="utf-8"))["Resources"]
+    alarms = {k: v for k, v in resources.items() if v["Type"] == "AWS::CloudWatch::Alarm"}
+    notified = sorted(k for k, v in alarms.items() if v["Properties"].get("AlarmActions"))
+    return {"alarms_total": len(alarms), "alarms_with_actions": len(notified),
+            "alarms_without_actions": sorted(set(alarms) - set(notified)),
+            "label": "local static check of generated template; not an AWS deployment result"}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", type=int, default=2000)
@@ -55,6 +66,7 @@ def main():
     plan(job)
     _, peak = tracemalloc.get_traced_memory()
     tracemalloc.stop()
+    actions = alarm_actions()
     sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip())
     result = {"schema_version": 1, "purpose": "exploratory workload characterization; not a remediation comparison",
@@ -67,14 +79,15 @@ def main():
               "lots": args.size, "requests": args.size, "warmups": 1,
               "samples": samples, "median_ms": statistics.median(s["elapsed_ms"] for s in samples),
               "python_tracemalloc_peak_bytes_separate_trial": peak,
-              "summary": report["summary"],
+              "summary": report["summary"], "alarm_actions": actions,
               "limitations": ["Not AWS execution or billed cost", "Times exclude input/output serialization",
                               "Warm process; no cold-start measurement", "Memory is Python allocations, not process RSS",
                               "Synthetic demand, no real users", "No architectural finding selected"]}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"environment": "local", "trials": args.trials,
-                      "median_ms": result["median_ms"], "deterministic": True}, indent=2))
+                      "median_ms": result["median_ms"], "deterministic": True,
+                      "alarms_with_actions": f"{actions['alarms_with_actions']}/{actions['alarms_total']}"}, indent=2))
 
 
 if __name__ == "__main__":
