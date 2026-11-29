@@ -357,7 +357,7 @@ def scenes(e):
         ("The review",
          f"I ran the Agent Toolkit Well-Architected Review skill, version {rb['skill_version']}, in Quick mode across all pillars. "
                   f"It found {fb['critical']} critical, {fb['high']} high, {fb['medium']} medium and {fb['low']} low findings. "
-         f"Medium finding M1, O P S 06 and R E L 06: the errors alarm has no alarm actions, in package dot p y, lines {e['m1_lines'].replace('-', ' to ')}.",
+         f"Medium finding M1, O-P-S zero six and R-E-L zero six: the errors alarm has no alarm actions, in package dot p y, lines {e['m1_lines'].replace('-', ' to ')}.",
          [[(f"skill: {rb['skill']} v{rb['skill_version']} | mode: Quick | scope: {rb['scope']}", W),
            (f"framework index: {rb['capabilities']} capabilities, {rb['bp_total']} BPs | BP pages read {rb['bp_pages_read']}", W)],
           [(f"findings  critical {fb['critical']}  high {fb['high']}  medium {fb['medium']}  low {fb['low']}", A)],
@@ -385,7 +385,7 @@ def scenes(e):
         ("Proof: before and after",
          f"Alarms with a notification target go from "
          f"{e['before']['alarms_with_actions']} of {e['before']['alarms_total']} to {e['after']['alarms_with_actions']} of {e['after']['alarms_total']}. "
-         f"And the after review moves O P S 06 from {rb['rows']['OPS06']['status']} to {ra['rows']['OPS06']['status']}."
+         f"And the after review moves O-P-S zero six from {rb['rows']['OPS06']['status']} to {ra['rows']['OPS06']['status']}."
          + (f" Live, the S N S action executed {e['live']['fixed_action_delay_s']} seconds after an injected error." if e["live"] else ""),
          [[(f"alarms with a notification target (generated template)", W),
            (f"   hackathon-baseline  {frac(e['before'])}     wa-fix  {frac(e['after'])}", G)],
@@ -478,9 +478,9 @@ def duration(path):
 
 async def tts(text, out):
     import edge_tts
-    for voice in ("en-IN-PrabhatNeural", "en-US-AndrewNeural"):
+    for voice in (os.environ.get("WA_VOICE", "en-US-AndrewMultilingualNeural"), "en-US-AndrewNeural", "en-IN-PrabhatNeural"):
         try:
-            await edge_tts.Communicate(text, voice).save(str(out))
+            await edge_tts.Communicate(text, voice, rate=os.environ.get("WA_RATE", "-6%")).save(str(out))
             return voice
         except Exception:
             continue
@@ -489,7 +489,7 @@ async def tts(text, out):
 
 def caption(text):
     """Display form of narration that was spelled out for the TTS voice."""
-    for a, b in (("O P S ", "OPS"), ("R E L ", "REL"), ("A C I", "A CI"), ("S N S", "SNS"), ("package dot p y", "package.py")):
+    for a, b in (("O-P-S zero six", "OPS06"), ("R-E-L zero six", "REL06"), ("A C I", "A CI"), ("S N S", "SNS"), ("package dot p y", "package.py")):
         text = text.replace(a, b)
     return text
 
@@ -525,8 +525,13 @@ def build_video(e):
     for i, item in enumerate(sc):
         title, narration, beats = item[:3]
         style = item[3] if len(item) > 3 else ""
-        audio = work / f"s{i}.mp3"
-        voice = asyncio.run(tts(narration, audio))
+        own = [vid / "voice" / f"s{i + 1}.{ext}" for ext in ("wav", "mp3", "m4a")]
+        own = next((f for f in own if f.exists()), None)
+        if own:  # the author's own recording of this scene's DEMO_SCRIPT.md text
+            audio, voice = own, "author recording"
+        else:
+            audio = work / f"s{i}.mp3"
+            voice = asyncio.run(tts(narration, audio))
         dur = duration(audio) + 0.6
         segs = chunks(narration)
         weights = [len(s) for s in segs]
