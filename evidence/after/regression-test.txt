@@ -1,0 +1,19 @@
+test_every_alarm_has_an_action_target (test_alarm_actions.AlarmActionsTest.test_every_alarm_has_an_action_target) ... ok
+test_notification_email_is_a_parameter (test_alarm_actions.AlarmActionsTest.test_notification_email_is_a_parameter) ... ok
+test_duplicate_report_is_safe (test_handler.AdapterTests.test_duplicate_report_is_safe) ... ok
+test_oversize_closes_body (test_handler.AdapterTests.test_oversize_closes_body) ... ok
+test_storage_failure_is_not_success (test_handler.AdapterTests.test_storage_failure_is_not_success) ... ok
+test_success (test_handler.AdapterTests.test_success) ... ok
+test_unversioned_or_wrong_prefix_rejected (test_handler.AdapterTests.test_unversioned_or_wrong_prefix_rejected) ... ok
+test_cross_zone_not_allocated (test_planner.PlannerTests.test_cross_zone_not_allocated) ... ok
+test_expected_allocation (test_planner.PlannerTests.test_expected_allocation) ... ok
+test_expiry_boundary (test_planner.PlannerTests.test_expiry_boundary) ... ok
+test_invalid_data_rejected (test_planner.PlannerTests.test_invalid_data_rejected) ... ok
+test_order_independence_and_no_input_mutation (test_planner.PlannerTests.test_order_independence_and_no_input_mutation) ... ok
+test_priority_tie_break (test_planner.PlannerTests.test_priority_tie_break) ... ok
+test_randomized_conservation_and_eligibility (test_planner.PlannerTests.test_randomized_conservation_and_eligibility) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 1.536s
+
+OK
