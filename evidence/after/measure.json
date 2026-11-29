@@ -2,9 +2,9 @@
   "schema_version": 1,
   "purpose": "AFTER (wa-fix) local measurement",
   "environment": "local",
-  "timestamp_utc": "2026-11-29T15:57:41.161565+00:00",
-  "git_sha": "b90d5a7929992d2c40140df941c7f0da0a21b4e2",
-  "git_dirty": true,
+  "timestamp_utc": "2026-11-29T15:57:50.320748+00:00",
+  "git_sha": "dfae567002c74a30a94c3a8cb9548d5581e0006f",
+  "git_dirty": false,
   "python": "3.13.13",
   "source_sha256": "f8442e67a0bcd0845cd77864afff9a7e057c12b8eae06f59df192ada7c41f587",
   "dataset_sha256": "7ed302354eaa616249763d4cd51501991149c1509f4ec08997936bba3068a18a",
@@ -16,26 +16,26 @@
   "samples": [
     {
       "trial": 1,
-      "elapsed_ms": 56.9802
+      "elapsed_ms": 40.439
     },
     {
       "trial": 2,
-      "elapsed_ms": 40.1136
+      "elapsed_ms": 35.9665
     },
     {
       "trial": 3,
-      "elapsed_ms": 45.0113
+      "elapsed_ms": 34.211
     },
     {
       "trial": 4,
-      "elapsed_ms": 42.7873
+      "elapsed_ms": 32.3492
     },
     {
       "trial": 5,
-      "elapsed_ms": 33.4891
+      "elapsed_ms": 33.9155
     }
   ],
-  "median_ms": 42.7873,
+  "median_ms": 34.211,
   "python_tracemalloc_peak_bytes_separate_trial": 1604702,
   "summary": {
     "allocated_portions": 176673,
