@@ -39,7 +39,7 @@ def check_placeholders():
 def check_leaks():
     pats = {"12-digit": r"(^|[^0-9a-f])[0-9]{12}([^0-9a-f]|$)",
             "email": r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-            "secret": r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIV" r"ATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_|xox[bp]-"}
+            "secret": r"AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIV" r"ATE KEY|ghp_[A-Za-z0-9]{20,}|github_p" r"at_|xox[bp]-"}
     found = []
     for name, pat in pats.items():
         out = run("git", "grep", "-nIE", pat, "--", ".", ":!uv.lock").stdout.splitlines()
