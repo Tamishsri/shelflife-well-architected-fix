@@ -5,3 +5,4 @@ review-artifacts/
 aws-well-architected-review*
 .wa-review*
 *.zip
+HANDOFF.md
