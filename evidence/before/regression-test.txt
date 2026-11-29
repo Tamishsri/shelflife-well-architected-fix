@@ -3,7 +3,7 @@ FF
 FAIL: test_every_alarm_has_an_action_target (tests.test_alarm_actions.AlarmActionsTest.test_every_alarm_has_an_action_target)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<local-path>\tests\test_alarm_actions.py", line 31, in test_every_alarm_has_an_action_target
+  File "<repo>\tests\test_alarm_actions.py", line 31, in test_every_alarm_has_an_action_target
     self.assertTrue(actions, f"alarm {name} has no AlarmActions target")
     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: None is not true : alarm Errors has no AlarmActions target
@@ -12,7 +12,7 @@ AssertionError: None is not true : alarm Errors has no AlarmActions target
 FAIL: test_notification_email_is_a_parameter (tests.test_alarm_actions.AlarmActionsTest.test_notification_email_is_a_parameter)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "<local-path>\tests\test_alarm_actions.py", line 39, in test_notification_email_is_a_parameter
+  File "<repo>\tests\test_alarm_actions.py", line 39, in test_notification_email_is_a_parameter
     self.assertIn("AlertEmail", template.get("Parameters", {}))
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'AlertEmail' not found in {}
