@@ -2,8 +2,8 @@
 
 | Check | Result | Detail |
 |---|---|---|
-| Video <= 180 s with audio | PASS | 162.2 s, audio stream present |
-| SUBMISSION.md 350-500 words | PASS | 454 words |
+| Video <= 180 s with audio | PASS | 168.6 s, audio stream present |
+| SUBMISSION.md 350-500 words | PASS | 472 words |
 | No placeholder tokens | PASS | none |
 | Leak scan | PASS | clean (tracked files; uv.lock hashes excluded) |
 | Repo public (HTTP 200) | PASS | HTTP 200 |

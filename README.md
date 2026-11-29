@@ -1,9 +1,11 @@
 # ShelfLife: Let the Agent Review You
 
+![ShelfLife cover](submission/cover.png)
+
 **Problem:** the ShelfLife Lambda's error alarm could fire with nobody to tell: it had no alarm actions.
 **Finding:** the AWS Agent Toolkit Well-Architected Review skill (v5, Quick mode) flagged it as Medium finding M1 (OPS06 / REL06), `scripts/package.py:63-68`.
 **Fix:** an email-subscribed SNS topic as the alarm action, with a topic policy scoped to this account's CloudWatch alarms.
-**Measured result:** Alarms with a notification target in the generated template: **0/1 -> 1/1**. Regression test: **2 failed** on the baseline, **14/14 passed** on the fix. AFTER review: OPS06 **Not Implemented -> Partially Implemented**.
+**Measured result:** Alarms with a notification target in the generated template: **0/1 -> 1/1**. Regression test: **2 failed** on the baseline, **18/18 passed** on the fix. AFTER review: OPS06 **Not Implemented -> Partially Implemented**.
 
 Evidence is template-level and review-level (local; no live run is claimed). The live reproduction steps are in `scripts/demo.md`. Code diff: [https://github.com/Tamishsri/shelflife-well-architected-fix/compare/hackathon-baseline...wa-fix](https://github.com/Tamishsri/shelflife-well-architected-fix/compare/hackathon-baseline...wa-fix)
 
@@ -14,7 +16,7 @@ Demo video: see the hackathon submission.
 | Measure | BEFORE (`hackathon-baseline`) | AFTER (`wa-fix`) |
 |---|---|---|
 | Alarms with AlarmActions (generated template, local) | 0/1 | 1/1 |
-| `tests/test_alarm_actions.py` against that template | 2 of 2 failed | passed (full suite 14/14) |
+| `tests/test_alarm_actions.py` against that template | 2 of 2 failed | passed (full suite 18/18) |
 | OPS06 Create an effective event response | Not Implemented | Partially Implemented |
 | REL06 Monitor workload resources | Partially Implemented | Partially Implemented |
 | Findings Critical / High / Medium / Low | 0 / 0 / 4 / 5 (total 9) | 0 / 0 / 3 / 7 (total 10) |

@@ -5,6 +5,7 @@ Usage: python scripts/build_all.py [--docs-only]
 """
 import asyncio
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -83,12 +84,34 @@ def refresh_evidence():
         try:
             subprocess.run([sys.executable, "scripts/package.py"], cwd=wt, check=True, capture_output=True)
             before = json.loads((wt / "build/template.json").read_text(encoding="utf-8"))
+            (ROOT / "build").mkdir(exist_ok=True)
+            shutil.copy(wt / "build/template.json", ROOT / "build/baseline-template.json")
         finally:
             sh("git", "worktree", "remove", "--force", str(wt))
         (EV / "templates/before-alarm.json").write_text(json.dumps(alarm_excerpt(before), indent=2) + "\n", encoding="utf-8")
     subprocess.run([sys.executable, "scripts/package.py"], cwd=ROOT, check=True, capture_output=True)
     after = json.loads((ROOT / "build/template.json").read_text(encoding="utf-8"))
     (EV / "templates/after-alarm.json").write_text(json.dumps(alarm_excerpt(after), indent=2) + "\n", encoding="utf-8")
+
+
+def clean_output(text):
+    for variant in {str(ROOT), str(ROOT).replace("\\", "/"), ROOT.as_posix()}:
+        text = text.replace(variant, "<repo>")
+    return mask(text)
+
+
+def capture_tests():
+    """Run the regression test against the baseline template and the full suite on the fix; save real output."""
+    env = {k: v for k, v in os.environ.items() if k != "WA_TEMPLATE"}
+    base = ROOT / "build/baseline-template.json"
+    if base.exists():
+        r = subprocess.run([sys.executable, "-m", "unittest", "-v", "tests.test_alarm_actions"], cwd=ROOT,
+                           env={**env, "WA_TEMPLATE": str(base), "PYTHONPATH": str(ROOT / "src")}, capture_output=True, text=True)
+        (EV / "before/test-run.txt").write_text(clean_output(r.stderr), encoding="utf-8")
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"], cwd=ROOT, env=env, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("test suite failed on the fix:\n" + r.stdout[-2000:])
+    (EV / "after/test-run.txt").write_text(clean_output(r.stdout), encoding="utf-8")
 
 
 def tests_result(path):
@@ -102,9 +125,16 @@ def tests_result(path):
 def load():
     j = lambda p: json.loads((EV / p).read_text(encoding="utf-8"))
     e = {"before": j("before/measure.json")["alarm_actions"], "after": j("after/measure.json")["alarm_actions"],
-         "tb": tests_result(EV / "before/regression-test.txt"), "ta": tests_result(EV / "after/regression-test.txt"),
          "rb": j("review/before.json"), "ra": j("review/after.json"),
          "xb": j("templates/before-alarm.json"), "xa": j("templates/after-alarm.json")}
+    b_run = (EV / "before/test-run.txt").read_text(encoding="utf-8")
+    a_run = (EV / "after/test-run.txt").read_text(encoding="utf-8")
+    e["tb"] = {"ran": int(re.search(r"Ran (\d+) tests?", b_run).group(1)),
+               "failed": int(re.search(r"failures=(\d+)", b_run).group(1)),
+               "failing_tests": re.findall(r"^FAIL: (\w+)", b_run, re.M)}
+    e["ta"] = {"ran": int(re.search(r"(\d+) passed", a_run).group(1)), "failed": 0}
+    e["run_b"] = [re.sub(r" \(tests\.[^)]*\)", "", l) for l in b_run.splitlines() if re.match(r"(test_\w+ .*\.\.\. |AssertionError|Ran |FAILED|OK)", l)][:8]
+    e["run_a"] = [l for l in a_run.splitlines() if l.strip()][-2:]
     live = EV / "live/summary.json"
     e["live"] = j("live/summary.json") if live.exists() else None
     e["mode"] = "live" if e["live"] else "local"
@@ -146,6 +176,8 @@ def write_readme(e):
     evidence_kind = ("template-level, review-level and live-run" if e["live"] else
                      "template-level and review-level (local; no live run is claimed). The live reproduction steps are in `scripts/demo.md`")
     text = f"""# ShelfLife: Let the Agent Review You
+
+![ShelfLife cover](submission/cover.png)
 
 **Problem:** the ShelfLife Lambda's error alarm could fire with nobody to tell: it had no alarm actions.
 **Finding:** the AWS Agent Toolkit Well-Architected Review skill (v{e['rb']['skill_version']}, Quick mode) flagged it as Medium finding M1 (OPS06 / REL06), `scripts/package.py:{e['m1_lines']}`.
@@ -253,7 +285,7 @@ Three findings were worth fixing. A lifecycle rule for old object versions (COST
 
 ## The change
 
-An SNS topic with an email subscription; the address is the `AlertEmail` template parameter, so no email is committed. A topic policy allows only `{pol['principal']}` to `{pol['action']}`, conditioned on `aws:SourceAccount` equal to this account and `aws:SourceArn` matching this account's alarm ARNs. The alarm's `AlarmActions` points at the topic.
+An SNS topic with an email subscription; the address is the `AlertEmail` template parameter, so no email is committed. A topic policy allows only `{pol['principal']}` to `{pol['action']}`, conditioned on `aws:SourceAccount` equal to this account and `aws:SourceArn` matching this account's alarm ARNs. The alarm's `AlarmActions` points at the topic. A regression test makes the rule permanent: any future alarm added without an SNS target fails the suite.
 
 ## Proof
 
@@ -320,8 +352,8 @@ def scenes(e):
          "ShelfLife creates expiry-aware food donation allocation proposals for community kitchens. "
          "An IAM-invoked Lambda reads a versioned input from private S3 and writes a report back. One CloudWatch alarm watches for errors.",
          [[("ShelfLife: expiry-aware food donation allocation proposals", W)],
-          [("", W), ("Operator --IAM invoke--> Lambda planner <--> private versioned S3", W)],
-          [("                              |", W), ("                              +--> CloudWatch Errors alarm", A)]]),
+          [("IAM invoke -> Lambda planner <-> private versioned S3; CloudWatch Errors alarm", W)]],
+         "arch_before"),
         ("The review",
          f"I ran the Agent Toolkit Well-Architected Review skill, version {rb['skill_version']}, in Quick mode across all pillars. "
                   f"It found {fb['critical']} critical, {fb['high']} high, {fb['medium']} medium and {fb['low']} low findings. "
@@ -331,7 +363,7 @@ def scenes(e):
           [(f"findings  critical {fb['critical']}  high {fb['high']}  medium {fb['medium']}  low {fb['low']}", A)],
           [("M1 " + rb["medium_findings"][0][3:][:100], R)]]),
         ("Why this finding",
-         "The lifecycle rule for old object versions acts over days, so its effect can't be shown here. "
+         "Three findings were candidates. The lifecycle rule for old object versions acts over days, so its effect can't be shown here. "
          "A C I quality gate is not an AWS change. The missing notification is a real operational gap, and a test can prove it.",
          [[("M3 COST03/SUS04 lifecycle rule  -> acts over days, not demonstrable", A)],
           [("M2 OPS03/REL08 CI quality gate  -> not an AWS change", A)],
@@ -343,16 +375,23 @@ def scenes(e):
          [[("git diff hackathon-baseline wa-fix -- scripts/package.py (added lines)", A)],
           [(l, G) for l in diff],
           [("catch: aws/sns-encrypted topic blocks CloudWatch publish -> left unencrypted (Low L6)", A)]]),
-        ("Proof",
-         f"A regression test checks that every alarm has an SNS target. On the baseline template, {e['tb']['failed']} of {e['tb']['ran']} checks fail. "
-         f"On the fix, the whole suite passes, {e['ta']['ran']} of {e['ta']['ran']}. Alarms with a notification target go from "
+        ("Proof: the regression test",
+         f"Here is the regression test running for real. Against the baseline template, {e['tb']['failed']} of {e['tb']['ran']} checks fail: "
+         f"the alarm has no target, and no email parameter. Against the fix, the full suite passes, all {e['ta']['ran']} tests.",
+         [[("$ WA_TEMPLATE=<baseline template> python -m unittest -v tests.test_alarm_actions", A)]
+          + [(l, R if ("FAIL" in l or "Error" in l) else W) for l in e["run_b"]],
+          [("", W), ("$ python -m pytest -q", A)] + [(l, G if "passed" in l else W) for l in e["run_a"]]],
+         "term"),
+        ("Proof: before and after",
+         f"Alarms with a notification target go from "
          f"{e['before']['alarms_with_actions']} of {e['before']['alarms_total']} to {e['after']['alarms_with_actions']} of {e['after']['alarms_total']}. "
          f"And the after review moves O P S 06 from {rb['rows']['OPS06']['status']} to {ra['rows']['OPS06']['status']}."
          + (f" Live, the S N S action executed {e['live']['fixed_action_delay_s']} seconds after an injected error." if e["live"] else ""),
-         [[(f"baseline: FAIL {t}" , R) for t in e["tb"]["failing_tests"]] + [(f"wa-fix:   Ran {e['ta']['ran']} tests  OK", G)],
-          [(f"alarms with a notification target  {frac(e['before'])}  ->  {frac(e['after'])}", G)],
+         [[(f"alarms with a notification target (generated template)", W),
+           (f"   hackathon-baseline  {frac(e['before'])}     wa-fix  {frac(e['after'])}", G)],
           [(f"OPS06  {rb['rows']['OPS06']['status']}  ->  {ra['rows']['OPS06']['status']}", G)]
-          + ([(f"live: SNS action executed +{e['live']['fixed_action_delay_s']} s after injected error", G)] if e["live"] else [])]),
+          + ([(f"live: SNS action executed +{e['live']['fixed_action_delay_s']} s after injected error", G)] if e["live"] else [])],
+         "arch_full"),
         ("Trade-offs, honestly",
          f"Honestly: total findings went from {e['tot_b']} to {e['tot_a']}. Medium dropped from {fb['medium']} to {fa['medium']}, "
          f"low rose from {fb['low']} to {fa['low']}, including the unencrypted topic and a missing runbook. "
@@ -361,7 +400,7 @@ def scenes(e):
          [[(f"findings C/H/M/L  {fb['critical']}/{fb['high']}/{fb['medium']}/{fb['low']} (total {e['tot_b']})  ->  "
             f"{fa['critical']}/{fa['high']}/{fa['medium']}/{fa['low']} (total {e['tot_a']})", A)],
           [("new Low: SNS topic unencrypted (by design) | residual Low: no runbook", A)],
-          [("", W), (REPO, G)]]),
+          [("", W), ("END:" + REPO, G)]]),
     ]
     return s
 
@@ -379,7 +418,7 @@ def font(size):
     return ImageFont.load_default()
 
 
-def frame(path, title, idx, total, blocks, caption):
+def frame(path, title, idx, total, blocks, caption, style=""):
     from PIL import Image, ImageDraw
     img = Image.new("RGB", (1920, 1080), "#0d1117")
     d = ImageDraw.Draw(img)
@@ -387,8 +426,19 @@ def frame(path, title, idx, total, blocks, caption):
     d.text((60, 22), f"{idx + 1}/{total}  {title}", font=font(44), fill=COLORS["text"])
     d.rectangle([0, 90, int(1920 * (idx + 1) / total), 96], fill=COLORS["green"])
     y, body = 150, font(32 if sum(len(b) for b in blocks) < 16 else 26)
+    if style == "term":
+        d.rounded_rectangle([50, 125, 1870, 840], radius=14, fill="#161b22", outline="#30363d", width=2)
+        for k, c in enumerate(("#f85149", "#d29922", "#3fb950")):
+            d.ellipse([70 + k * 30, 138, 86 + k * 30, 154], fill=c)
+        y = 175
     for block in blocks:
         for text, color in block:
+            if text.startswith("END:"):
+                big = font(46)
+                w = d.textlength(text[4:], font=big)
+                d.text(((1920 - w) / 2, y + 40), text[4:], font=big, fill=COLORS[color])
+                y += 120
+                continue
             for line in textwrap.wrap(text, 100) or [""]:
                 d.text((80, y), line, font=body, fill=COLORS[color])
                 y += body.size + 12
@@ -397,7 +447,14 @@ def frame(path, title, idx, total, blocks, caption):
     cap = font(36)
     for i, line in enumerate(textwrap.wrap(caption, 84)[:2]):
         d.text((80, 900 + i * 52), line, font=cap, fill=COLORS["text"])
-    if LIVE and title == "Proof" and len(blocks) >= 3 and EMAIL_PNG.exists():
+    arch = ROOT / "submission/architecture.png"
+    if style.startswith("arch") and arch.exists() and len(blocks) >= 2:
+        diagram = Image.open(arch).convert("RGB")
+        if style == "arch_before":
+            diagram = diagram.crop((0, 40, 1600, 300))
+        diagram.thumbnail((1760, 860 - y - 20))
+        img.paste(diagram, (80, y + 10))
+    if LIVE and title.startswith("Proof: before") and len(blocks) >= 3 and EMAIL_PNG.exists():
         shot = Image.open(EMAIL_PNG).convert("RGB")  # user-supplied, address already blurred
         shot.thumbnail((660, 660))
         img.paste(shot, (1200, 170))
@@ -465,7 +522,9 @@ def build_video(e):
     if words > 370:
         raise SystemExit(f"narration {words} words > 370")
     clips, srt, script, t0, n = [], [], [], 0.0, 1
-    for i, (title, narration, beats) in enumerate(sc):
+    for i, item in enumerate(sc):
+        title, narration, beats = item[:3]
+        style = item[3] if len(item) > 3 else ""
         audio = work / f"s{i}.mp3"
         voice = asyncio.run(tts(narration, audio))
         dur = duration(audio) + 0.6
@@ -476,7 +535,7 @@ def build_video(e):
             seg_d = dur * weights[k] / sum(weights)
             reveal = min(len(beats), 1 + (k * len(beats)) // len(segs) + (1 if k == len(segs) - 1 else 0))
             png = work / f"s{i}_{k}.png"
-            frame(png, title, i, len(sc), beats[:max(1, reveal)], caption(seg))
+            frame(png, title, i, len(sc), beats[:max(1, reveal)], caption(seg), style)
             listing.append(f"file '{png.as_posix()}'\nduration {seg_d:.3f}")
             srt.append(f"{n}\n{srt_time(t)} --> {srt_time(t + seg_d)}\n{caption(seg)}\n")
             n, t = n + 1, t + seg_d
@@ -565,6 +624,7 @@ def images(e):
 
 def main():
     refresh_evidence()
+    capture_tests()
     e = load()
     global LIVE
     LIVE = e["mode"] == "live"

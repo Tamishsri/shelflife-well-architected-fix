@@ -16,11 +16,11 @@ Three findings were worth fixing. A lifecycle rule for old object versions (COST
 
 ## The change
 
-An SNS topic with an email subscription; the address is the `AlertEmail` template parameter, so no email is committed. A topic policy allows only `cloudwatch.amazonaws.com` to `sns:Publish`, conditioned on `aws:SourceAccount` equal to this account and `aws:SourceArn` matching this account's alarm ARNs. The alarm's `AlarmActions` points at the topic.
+An SNS topic with an email subscription; the address is the `AlertEmail` template parameter, so no email is committed. A topic policy allows only `cloudwatch.amazonaws.com` to `sns:Publish`, conditioned on `aws:SourceAccount` equal to this account and `aws:SourceArn` matching this account's alarm ARNs. The alarm's `AlarmActions` points at the topic. A regression test makes the rule permanent: any future alarm added without an SNS target fails the suite.
 
 ## Proof
 
-Alarms with a notification target in the generated template went from 0/1 to 1/1. A new regression test fails on the baseline template (2 of 2) and the full suite passes on the fix (14 of 14). The AFTER Quick review, same mode and scope, moved OPS06 from Not Implemented to Partially Implemented. The proof is template-level and review-level; `scripts/demo.md` holds the exact live reproduction steps.
+Alarms with a notification target in the generated template went from 0/1 to 1/1. A new regression test fails on the baseline template (2 of 2) and the full suite passes on the fix (18 of 18). The AFTER Quick review, same mode and scope, moved OPS06 from Not Implemented to Partially Implemented. The proof is template-level and review-level; `scripts/demo.md` holds the exact live reproduction steps.
 
 ## Trade-offs, plainly
 
