@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "purpose": "BEFORE (baseline, no fix) local measurement",
+  "environment": "local",
+  "timestamp_utc": "2026-11-29T15:55:50.881694+00:00",
+  "git_sha": "de82c14f39c89483a30e5e714f45e4886c7f9680",
+  "git_dirty": false,
+  "python": "3.13.13",
+  "source_sha256": "f8442e67a0bcd0845cd77864afff9a7e057c12b8eae06f59df192ada7c41f587",
+  "dataset_sha256": "7ed302354eaa616249763d4cd51501991149c1509f4ec08997936bba3068a18a",
+  "output_sha256": "8a63a5a52285fbf23058e931cd2a20225d3cf436b13e919f2bfa2b0e31d7f813",
+  "seed": 20261129,
+  "lots": 2000,
+  "requests": 2000,
+  "warmups": 1,
+  "samples": [
+    {
+      "trial": 1,
+      "elapsed_ms": 32.1477
+    },
+    {
+      "trial": 2,
+      "elapsed_ms": 42.6657
+    },
+    {
+      "trial": 3,
+      "elapsed_ms": 51.0381
+    },
+    {
+      "trial": 4,
+      "elapsed_ms": 53.5244
+    },
+    {
+      "trial": 5,
+      "elapsed_ms": 37.6296
+    }
+  ],
+  "median_ms": 42.6657,
+  "python_tracemalloc_peak_bytes_separate_trial": 1604702,
+  "summary": {
+    "allocated_portions": 176673,
+    "requested_portions": 208352,
+    "unmet_portions": 31679,
+    "expired_portions": 23254
+  },
+  "alarm_actions": {
+    "alarms_total": 1,
+    "alarms_with_actions": 0,
+    "alarms_without_actions": [
+      "Errors"
+    ],
+    "label": "local static check of generated template; not an AWS deployment result"
+  },
+  "limitations": [
+    "Not AWS execution or billed cost",
+    "Times exclude input/output serialization",
+    "Warm process; no cold-start measurement",
+    "Memory is Python allocations, not process RSS",
+    "Synthetic demand, no real users",
+    "No architectural finding selected"
+  ]
+}
