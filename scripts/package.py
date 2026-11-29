@@ -60,16 +60,33 @@ def main():
                 "LoggingConfig": {"LogGroup": ref("Logs"), "LogFormat": "JSON"},
                 "Tags": [{"Key": "project", "Value": "shelflife"}],
             }},
+        "AlertTopic": {
+            "Type": "AWS::SNS::Topic",
+            # Unencrypted by design: CloudWatch alarms cannot publish to a topic encrypted with the
+            # AWS managed key (aws/sns); encryption would need a billable customer managed key.
+            "Metadata": context("Operator notification for planner failures", "email from parameter, never committed"),
+            "Properties": {"Subscription": [{"Protocol": "email", "Endpoint": ref("AlertEmail")}],
+                           "Tags": [{"Key": "project", "Value": "shelflife"}]}},
+        "AlertTopicPolicy": {
+            "Type": "AWS::SNS::TopicPolicy",
+            "Metadata": context("Only this account's CloudWatch alarms may publish", "least privilege"),
+            "Properties": {"Topics": [ref("AlertTopic")], "PolicyDocument": {"Version": "2012-10-17", "Statement": [{
+                "Effect": "Allow", "Principal": {"Service": "cloudwatch.amazonaws.com"}, "Action": "sns:Publish",
+                "Resource": ref("AlertTopic"),
+                "Condition": {"StringEquals": {"aws:SourceAccount": ref("AWS::AccountId")},
+                              "ArnLike": {"aws:SourceArn": sub("arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:*")}}}]}}},
         "Errors": {
             "Type": "AWS::CloudWatch::Alarm",
-            "Metadata": context("Visible failure signal for operator checks; notification destination not yet selected", "monitor the deployed function"),
-            "Properties": {"Namespace": "AWS/Lambda", "MetricName": "Errors", "Statistic": "Sum", "Period": 60,
+            "Metadata": context("Failure signal that notifies the operator by email", "monitor the deployed function"),
+            "Properties": {"AlarmActions": [ref("AlertTopic")],"Namespace": "AWS/Lambda", "MetricName": "Errors", "Statistic": "Sum", "Period": 60,
                 "EvaluationPeriods": 1, "Threshold": 1, "ComparisonOperator": "GreaterThanOrEqualToThreshold",
                 "TreatMissingData": "notBreaching", "Dimensions": [{"Name": "FunctionName", "Value": ref("Planner")}]}},
     }
     template = {"AWSTemplateFormatVersion": "2010-09-09",
         "Description": "ShelfLife non-production food donation allocation proposals using synchronous Lambda and private versioned S3.",
         "Metadata": {"AWSToolsMetrics": {"AWSAgentToolkit": "aws-cloudformation@3"}},
+        "Parameters": {"AlertEmail": {"Type": "String", "Description": "Operator email for alarm notifications (supplied at deploy time)",
+                                      "AllowedPattern": r"[^@\s]+@[^@\s]+", "ConstraintDescription": "an email address"}},
         "Resources": resources,
         "Outputs": {"FunctionName": {"Description": "IAM-only synchronous planner", "Value": ref("Planner")},
                     "BucketName": {"Description": "Private inputs and reports", "Value": ref("DataBucket")}}}
