@@ -13,11 +13,11 @@
 - A pytest config defect was fixed (`pythonpath`).
 
 ## Honest scores
-The hackathon's exact criteria weren't verified, so these four are assumed: use of the review, quality of the fix, evidence, presentation.
+The four criteria are the official ones from the hackathon page, weighted equally at 25% each.
 
-| Criterion (assumed) | Score /25 | Why not higher |
+| Criterion (official) | Score /25 | Why not higher |
 |---|---|---|
-| Use of the Well-Architected review | 18 | Quick mode, 0 best-practice pages read |
-| Quality and relevance of the fix | 19 | Small change; OPS06 only Partially Implemented; no runbook |
-| Evidence and measurement | 16 | Static and review-level only; no live delivery measured yet |
-| Presentation | 18 | Generated frames, no real footage |
+| Technical innovation and originality | 18 | The fix itself is simple. The originality is the SNS encryption catch; the review ran in Quick mode with 0 best-practice pages read |
+| Craft and execution | 20 | Tested, linted, reproducible from a clean clone, clear before/after. Template-level evidence only |
+| Usefulness and impact | 15 | Real operational gap closed, but OPS06 is only Partially Implemented and no live delivery has been measured yet |
+| Creativity and storytelling | 18 | Honest before/after story; generated frames rather than real footage |
