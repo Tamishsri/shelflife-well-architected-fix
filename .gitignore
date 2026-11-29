@@ -6,3 +6,7 @@ aws-well-architected-review*
 .wa-review*
 *.zip
 HANDOFF.md
+video/*.mp4
+video/*.mp3
+video/*.wav
+video/build/

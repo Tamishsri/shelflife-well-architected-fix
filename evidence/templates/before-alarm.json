@@ -1,0 +1,9 @@
+{
+  "Errors": {
+    "Type": "AWS::CloudWatch::Alarm",
+    "Properties": {
+      "MetricName": "Errors",
+      "Threshold": 1
+    }
+  }
+}

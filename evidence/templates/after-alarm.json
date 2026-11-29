@@ -1,0 +1,60 @@
+{
+  "Errors": {
+    "Type": "AWS::CloudWatch::Alarm",
+    "Properties": {
+      "AlarmActions": [
+        {
+          "Ref": "AlertTopic"
+        }
+      ],
+      "MetricName": "Errors",
+      "Threshold": 1
+    }
+  },
+  "AlertTopic": {
+    "Type": "AWS::SNS::Topic",
+    "Properties": {
+      "Subscription": [
+        {
+          "Protocol": "email",
+          "Endpoint": {
+            "Ref": "AlertEmail"
+          }
+        }
+      ],
+      "Tags": [
+        {
+          "Key": "project",
+          "Value": "shelflife"
+        }
+      ]
+    }
+  },
+  "AlertTopicPolicy": {
+    "Type": "AWS::SNS::TopicPolicy",
+    "Statement": [
+      {
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "cloudwatch.amazonaws.com"
+        },
+        "Action": "sns:Publish",
+        "Resource": {
+          "Ref": "AlertTopic"
+        },
+        "Condition": {
+          "StringEquals": {
+            "aws:SourceAccount": {
+              "Ref": "AWS::AccountId"
+            }
+          },
+          "ArnLike": {
+            "aws:SourceArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:*"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

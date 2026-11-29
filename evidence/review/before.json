@@ -1,0 +1,53 @@
+{
+  "skill": "aws-well-architected-review",
+  "skill_version": 5,
+  "mode": "quick",
+  "scope": "all pillars + Cloud Foundations",
+  "capabilities": 57,
+  "bp_total": 261,
+  "bp_pages_read": "0 / 261",
+  "status_counts": {
+    "implemented": 14,
+    "partial": 22,
+    "not": 6,
+    "na": 3,
+    "cannot_determine": 12
+  },
+  "findings": {
+    "critical": 0,
+    "high": 0,
+    "medium": 4,
+    "low": 5
+  },
+  "medium_findings": [
+    "M1 OPS06 / REL06 - Errors alarm without AlarmActions; failures go unnoticed. package.py:63-68.",
+    "M2 OPS03 / REL08 - no CI quality gate; tests and template checks are not enforced on change.",
+    "M3 COST03 / SUS04 - versioned bucket with no lifecycle rule; noncurrent versions and incomplete uploads accumulate indefinitely. package.py:21-29.",
+    "M4 OPS04 - no version/alias, so no rollback path."
+  ],
+  "low_findings": [
+    "| L1 | PERF02 / COST06 | memory size unbenchmarked |",
+    "| L2 | REL01 / REL05 | no reserved concurrency limit |",
+    "| L3 | SEC11 | no dependency or SAST scan |",
+    "| L4 | SEC10 | no incident playbook |",
+    "| L5 | SUS01 | no sustainability proxy metric |"
+  ],
+  "rows": {
+    "OPS06": {
+      "status": "Not Implemented",
+      "evidence": "Errors alarm has no AlarmActions (package.py:63-68)"
+    },
+    "REL06": {
+      "status": "Partially Implemented",
+      "evidence": "one Errors alarm, no notification, no Throttles/Duration"
+    },
+    "SEC03": {
+      "status": "Implemented",
+      "evidence": "scoped role package.py:47-51"
+    },
+    "SEC08": {
+      "status": "Implemented",
+      "evidence": "SSE AES256 + versioning package.py:24-25, handler.py:42"
+    }
+  }
+}

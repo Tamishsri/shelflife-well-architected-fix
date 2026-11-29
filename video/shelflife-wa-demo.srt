@@ -1,0 +1,71 @@
+1
+00:00:00,000 --> 00:00:11,781
+In the ShelfLife baseline, the error alarm can fire, but it has no alarm actions. 0 of 1 alarms has a notification target.
+
+2
+00:00:11,781 --> 00:00:16,030
+An alarm that can fire, with nobody to tell.
+
+3
+00:00:16,030 --> 00:00:23,778
+ShelfLife creates expiry-aware food donation allocation proposals for community kitchens.
+
+4
+00:00:23,778 --> 00:00:34,920
+An IAM-invoked Lambda reads a versioned input from private S3 and writes a report back. One CloudWatch alarm watches for errors.
+
+5
+00:00:34,920 --> 00:00:45,322
+I ran the Agent Toolkit Well-Architected Review skill, version 5, in Quick mode across all pillars.
+
+6
+00:00:45,322 --> 00:00:51,311
+It found 0 critical, 0 high, 4 medium and 5 low findings.
+
+7
+00:00:51,311 --> 00:01:03,500
+Medium finding M1, OPS06 and REL06: the errors alarm has no alarm actions, in package.py, lines 63 to 68.
+
+8
+00:01:03,500 --> 00:01:15,356
+The lifecycle rule for old object versions acts over days, so its effect can't be shown here. A CI quality gate is not an AWS change.
+
+9
+00:01:15,356 --> 00:01:22,080
+The missing notification is a real operational gap, and a test can prove it.
+
+10
+00:01:22,080 --> 00:01:29,736
+The change adds an SNS topic with an email subscription, whose address is a deploy-time parameter.
+
+11
+00:01:29,736 --> 00:01:38,797
+A topic policy lets only this account's CloudWatch alarms publish, and the alarm now points at the topic. The catch:
+
+12
+00:01:38,797 --> 00:01:45,203
+CloudWatch alarms can't publish to a topic encrypted with the AWS managed SNS key,
+
+13
+00:01:45,203 --> 00:01:51,140
+so the topic stays unencrypted instead of paying for a customer managed key.
+
+14
+00:01:51,140 --> 00:02:01,107
+A regression test checks that every alarm has an SNS target. On the baseline template, 2 of 2 checks fail.
+
+15
+00:02:01,107 --> 00:02:10,980
+On the fix, the whole suite passes, 14 of 14. Alarms with a notification target go from 0 of 1 to 1 of 1.
+
+16
+00:02:10,980 --> 00:02:18,690
+And the after review moves OPS06 from Not Implemented to Partially Implemented.
+
+17
+00:02:18,690 --> 00:02:31,535
+Honestly: total findings went from 9 to 10. Medium dropped from 4 to 3, low rose from 5 to 7, including the unencrypted topic and a missing runbook.
+
+18
+00:02:31,535 --> 00:02:42,210
+This evidence is template level and review level; the live steps are in the demo script. Now the alarm has someone to tell.

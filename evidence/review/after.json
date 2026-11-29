@@ -1,0 +1,54 @@
+{
+  "skill": "aws-well-architected-review",
+  "skill_version": 5,
+  "mode": "quick",
+  "scope": "all pillars + Cloud Foundations",
+  "capabilities": 57,
+  "bp_total": 261,
+  "bp_pages_read": "0 / 261",
+  "status_counts": {
+    "implemented": 14,
+    "partial": 23,
+    "not": 5,
+    "na": 3,
+    "cannot_determine": 12
+  },
+  "findings": {
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 7
+  },
+  "medium_findings": [
+    "M2 OPS03 / REL08 - no CI quality gate; tests and template checks are not enforced on change.",
+    "M3 COST03 / SUS04 - versioned bucket with no lifecycle rule; noncurrent versions and incomplete uploads accumulate indefinitely. package.py:21-29.",
+    "M4 OPS04 - no version/alias, so no rollback path."
+  ],
+  "low_findings": [
+    "| L1 | PERF02 / COST06 | memory size unbenchmarked |",
+    "| L2 | REL01 / REL05 | no reserved concurrency limit |",
+    "| L3 | SEC11 | no dependency or SAST scan |",
+    "| L4 | SEC10 | no incident playbook |",
+    "| L5 | SUS01 | no sustainability proxy metric |",
+    "| L6 (new) | SEC08 | SNS alert topic not encrypted at rest; accepted: AWS-managed key blocks CloudWatch publish, CMK is billable; alarm messages carry no workload data (package.py:65-66) |",
+    "| L7 (residual of M1) | OPS06 | notification exists but no runbook or escalation path |"
+  ],
+  "rows": {
+    "OPS06": {
+      "status": "Partially Implemented",
+      "evidence": "Errors alarm AlarmActions -> SNS email topic (package.py:63-69, 81); email from AlertEmail parameter (package.py:88); no runbook or escalation"
+    },
+    "REL06": {
+      "status": "Partially Implemented",
+      "evidence": "Errors alarm now notifies (package.py:81); still no Throttles/Duration alarms"
+    },
+    "SEC03": {
+      "status": "Implemented",
+      "evidence": "scoped role package.py:47-51; topic policy limited to cloudwatch.amazonaws.com + SourceAccount/SourceArn (package.py:70-77)"
+    },
+    "SEC08": {
+      "status": "Implemented",
+      "evidence": "SSE AES256 + versioning package.py:24-25, handler.py:42; new SNS topic unencrypted at rest by design (package.py:65-66)"
+    }
+  }
+}
